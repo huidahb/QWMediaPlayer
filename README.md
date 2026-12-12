@@ -18,29 +18,30 @@
 
 ## 技术栈
 
-| 项 | 内容 |
-|---|---|
-| 语言 | C++11 |
-| GUI | Qt 6.8.3（MSVC 2022 64-bit 套件） |
-| 播放内核 | libVLC 3.0.8 |
-| 工程 | Visual Studio 2022（.sln） |
-| 样式 | QSS 集中管理（qss.h） |
+- 语言：C++17
+- GUI：Qt ≥ 6.8，MSVC 2022 套件（msvc2022_64 或更新）
+- 播放内核：libVLC 3.0.x
+- 工程：CMake ≥ 3.21 + Visual Studio 2022/2026
+- 样式：QSS 集中管理（qss.h）
 
 ## 构建
 
 ### 环境要求
 
-- Windows 10/11
-- Visual Studio 2022（勾选"使用 C++ 的桌面开发"工作负载）
-- Qt 6.8.3，MSVC 2022 64-bit 套件
-- libVLC 3.0.x（仓库不含 VLC 二进制文件，需自行获取，见下）
+- Windows 10/11（无边框 DWM、窗口消息、libVLC hwnd 绑定均为 Win32 专有 API）
+- Visual Studio 2022/2026，MSVC 2022 工具集或更新
+- Qt ≥ 6.8，msvc2022_64 或更新套件
+- CMake ≥ 3.21
+- libVLC 3.0.x（二进制随本机获取，不进仓库）
+
+构建预设通过环境变量 `QT_ROOT` 定位 Qt：在 Windows **用户级环境变量**中设置，值为 Qt 套件根目录，例如 `D:\...\6.8.3\msvc2022_64`。
 
 ### 1. 获取 libVLC
 
-从 [VLC 官网](https://www.videolan.org/vlc/) 下载 Windows 64 位版（本项目使用 3.0.8，3.0.x 系列均可）。解压（或从 VLC 安装目录）取出以下内容，放到源码目录下 `QWMediaPlayer/vlc-3.0.8-win64/`：
+从 [VLC 官网](https://www.videolan.org/vlc/) 下载 Windows 64 位版（3.0.x 系列均可）。取出以下内容，放到源码目录 `QWMediaPlayer/vlc-win64/`：
 
 ```
-vlc-3.0.8-win64/
+vlc-win64/
 ├─ sdk/            # include 与 lib，编译用
 ├─ plugins/        # 运行时插件目录
 ├─ libvlc.dll      # 运行时
@@ -51,48 +52,58 @@ vlc-3.0.8-win64/
 
 ### 2. 编译
 
-1. 用 Visual Studio 2022 打开 `QWMediaPlayer.sln`
-2. 平台选 `x64`，配置选 `Debug` 或 `Release`
-3. 直接生成。生成后事件会自动把 `libvlc.dll`、`libvlccore.dll`、`plugins` 复制到输出目录（`x64/Debug` 或 `x64/Release`）
+用 Visual Studio **打开文件夹**（Open Folder）选择仓库根目录：
 
-运行输出目录中的 `QWMediaPlayer.exe` 即可。
+1. 配置预设选 `VS 多配置 x64`（vs-x64）
+2. 构建预设选 `VS x64 Debug` 或 `VS x64 Release`
+3. 生成，产物位于 `out/build/vs-x64/<Debug|Release>/`
+
+生成后事件自动把 `libvlc.dll`、`libvlccore.dll`、`plugins` 复制到输出目录。
+
+命令行等价方式：
+
+```powershell
+cmake --preset vs-x64
+cmake --build --preset vs-x64-debug    # 或 vs-x64-release
+```
 
 ## 打包发布
 
-Release 构建后，用 Qt 自带的 windeployqt 收集 Qt 依赖（在输出目录下执行）：
+Release 构建后，在输出目录下用 Qt 自带的 windeployqt 收集 Qt 依赖：
 
-```
-"<Qt安装目录>\6.8.3\msvc2022_64\bin\windeployqt.exe" --release --compiler-runtime QWMediaPlayer.exe
+```powershell
+"$env:QT_ROOT\bin\windeployqt.exe" --release --compiler-runtime QWMediaPlayer.exe
 ```
 
-生成后事件已把 VLC 运行时复制到输出目录，打包时把 `plugins` 目录一并带上。若目标机器缺 MSVC 运行库，将 `MSVCP140.dll`、`VCRUNTIME140.dll`、`VCRUNTIME140_1.dll` 放到 exe 旁即可。
+VLC 运行时已由生成后事件复制到输出目录，打包时带上 `plugins` 目录。目标机器缺 MSVC 运行库时，将 `MSVCP140.dll`、`VCRUNTIME140.dll`、`VCRUNTIME140_1.dll` 放到 exe 旁即可。
 
 ## 项目结构
 
 ```
-QWMediaPlayer/
-├─ QWMediaPlayer.sln            # VS 解决方案
-├─ screenshots/                 # 本文档截图
-└─ QWMediaPlayer/               # 源码目录
-   ├─ main.cpp                  # 入口
-   ├─ MainWidget.h/.cpp         # 主窗口：模块组装与信号接线
-   ├─ CFrameLessWidgetBase.*    # 无边框窗口基类（边缘缩放/光标）
-   ├─ CTitleBar.*               # 自定义标题栏
-   ├─ VideoWidget.*             # 视频区容器
-   ├─ CVideoWidgetTopWidget.*   # 画面悬浮层
-   ├─ CTimeSlider.*             # 时间进度条
-   ├─ CBottomCtrlBar.*          # 底部控制栏
-   ├─ CPlayButtonGroupWidget.*  # 播放按钮组
-   ├─ COpenFileButton.*         # 打开文件胶囊按钮
-   ├─ CVolumeButton.*           # 音量按钮
-   ├─ CVolumeSliderDialog.*     # 音量滑块弹窗
+QWMediaPlayer-dev/
+├─ CMakeLists.txt              # CMake 构建脚本
+├─ CMakePresets.json           # 配置/构建预设
+├─ screenshots/                # 文档截图
+└─ QWMediaPlayer/              # 源码目录
+   ├─ main.cpp                 # 入口
+   ├─ MainWidget.h/.cpp        # 主窗口：模块组装与信号接线
+   ├─ CFrameLessWidgetBase.*   # 无边框窗口基类（边缘缩放/光标）
+   ├─ CTitleBar.*              # 自定义标题栏
+   ├─ VideoWidget.*            # 视频区容器
+   ├─ CVideoWidgetTopWidget.*  # 画面悬浮层
+   ├─ CTimeSlider.*            # 时间进度条
+   ├─ CBottomCtrlBar.*        # 底部控制栏
+   ├─ CPlayButtonGroupWidget.* # 播放按钮组
+   ├─ COpenFileButton.*        # 打开文件胶囊按钮
+   ├─ CVolumeButton.*          # 音量按钮
+   ├─ CVolumeSliderDialog.*    # 音量滑块弹窗
    ├─ CRightPlayListWidget.*    # 右侧播放列表
-   ├─ CVlcPlayer.h/.cpp         # libVLC 封装：C 接口转 Qt 信号
-   ├─ AppConfig.h               # 配置常量
-   ├─ qss.h                     # 全局 QSS
-   ├─ QWMediaPlayer.qrc         # 资源文件（图标）
-   ├─ resources/                # SVG 图标
-   └─ vlc-3.0.8-win64/          # libVLC SDK 与运行时（需自行获取，见"构建"）
+   ├─ CVlcPlayer.h/.cpp        # libVLC 封装：C 接口转 Qt 信号
+   ├─ AppConfig.h              # 配置常量
+   ├─ qss.h                    # 全局 QSS
+   ├─ QWMediaPlayer.qrc        # 资源文件（图标）
+   ├─ resources/               # SVG 图标
+   └─ vlc-win64/               # libVLC SDK 与运行时（需自行获取）
 ```
 
 ## 架构
