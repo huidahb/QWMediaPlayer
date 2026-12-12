@@ -6,4 +6,10 @@ x64/
 *.user
 
 # ===== 第三方库 VLC=====
-QWMediaPlayer/vlc-3.0.8-win64/
+QWMediaPlayer/vlc-win64/
+
+
+# ===== CMake =====
+out/
+CMakeUserPresets.json
+

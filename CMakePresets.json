@@ -1,0 +1,58 @@
+﻿{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "common-base",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "$env{QT_ROOT}"
+      }
+    },
+    {
+      "name": "vs-x64",
+      "inherits": "common-base",
+      "displayName": "VS 多配置 x64",
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      },
+      "binaryDir": "${sourceDir}/out/build/${presetName}"
+    },
+    {
+      "name": "ninja-debug",
+      "inherits": "common-base",
+      "displayName": "Ninja 单配置 Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "ninja-release",
+      "inherits": "common-base",
+      "displayName": "Ninja 单配置 Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+  {
+    "name": "vs-x64-debug",
+    "displayName": "VS x64 Debug",
+    "configurePreset": "vs-x64",
+    "configuration": "Debug"
+  },
+  {
+    "name": "vs-x64-release",
+    "displayName": "VS x64 Release",
+    "configurePreset": "vs-x64",
+    "configuration": "Release"
+  }
+]
+
+}
